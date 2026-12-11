@@ -36,11 +36,11 @@ u16 D_80152EBC = 0; // some kind of delay timer?
 // .bss (0x8015E1D0 to 0x801D9E80)
 // ========================================================
 
-u8 D_8015E1D0[0x2200];  // same size as wate texture?
+u64 D_8015E1D0[0x2200 / sizeof(u64)];  // boot stack
 
 OSSched sc;             // 0x801603D0
 
-static u8 D_80160658[0x2000];  // padding
+static u64 schedulerStack[0x2000 / sizeof(u64)];
 
 FrameContext gFrameContext[2];
 
@@ -187,7 +187,7 @@ void thread6(s32 arg0) {
 
     initialise_tv_mode();
 
-    osCreateScheduler(&sc, (void*)gFrameContext, 20, gVIData.VIModeType, 1);
+    osCreateScheduler(&sc, schedulerStack + (sizeof(schedulerStack) / sizeof(schedulerStack[0])), 20, gVIData.VIModeType, 1);
     osViSetSpecialFeatures(OS_VI_DITHER_FILTER_ON | OS_VI_DIVOT_OFF | OS_VI_GAMMA_OFF);
 
     gScreenWidth = 320;

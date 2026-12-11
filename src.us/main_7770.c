@@ -14,7 +14,7 @@ void load_overlay(u8 id) {
         if (id == 0) {};
 #endif
         osInvalDCache(_overlay2SegmentDataStart, _overlay2SegmentRoDataEnd - _overlay2SegmentDataStart);
-        dma_read(_overlay2SegmentRomStart, func_80294E50_6A6500, _overlay2SegmentRomEnd - _overlay2SegmentRomStart);
+        dma_read(_overlay2SegmentRomStart, _overlay2SegmentTextStart, _overlay2SegmentRomEnd - _overlay2SegmentRomStart);
         bzero(_overlay2SegmentBssStart, _overlay2SegmentBssEnd - _overlay2SegmentBssStart);
         break;
     case 1:
@@ -23,7 +23,7 @@ void load_overlay(u8 id) {
         if (id == 0) {};
 #endif
         osInvalDCache(_overlay1SegmentDataStart, _overlay1SegmentRoDataEnd - _overlay1SegmentDataStart);
-        dma_read(_overlay1SegmentRomStart, func_80294E50_6384F0, _overlay1SegmentRomEnd - _overlay1SegmentRomStart);
+        dma_read(_overlay1SegmentRomStart, _overlay1SegmentTextStart, _overlay1SegmentRomEnd - _overlay1SegmentRomStart);
         bzero(_overlay1SegmentBssStart, _overlay1SegmentBssEnd - _overlay1SegmentBssStart);
         break;
     }

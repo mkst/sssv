@@ -63,17 +63,12 @@ make -j$(nproc) all-target-libgcc
 Trim down the archive to just the objects we need:
 
 ```bash
-mips-linux-gnu-ar x   ./mips-linux-gnu/libgcc/libgcc.a _floatdisf.o _fixsfdi.o _fixunssfdi.o
-mips-linux-gnu-ar rcs /gcc/libgcc.a _floatdisf.o _fixsfdi.o _fixunssfdi.o _fixsfdi.o
+mips-linux-gnu-ar x ./mips-linux-gnu/libgcc/libgcc.a \
+    _floatdisf.o _fixsfdi.o _fixunssfdi.o _ashldi3.o _ashrdi3.o
+mips-linux-gnu-ar rcs /gcc/libgcc.a \
+    _floatdisf.o _fixsfdi.o _fixunssfdi.o _ashldi3.o _ashrdi3.o
 ```
 
-Add these lines in the `sssv.ld`:
-
-```ld
-    .libgcc :
-    {
-        build/lib/libgcc.a:_fixsfdi.o(.text .rodata .rodata.* .data);
-        build/lib/libgcc.a:_floatdisf.o(.text .rodata .rodata.* .data);
-        build/lib/libgcc.a:_fixunssfdi.o(.text .rodata .rodata.* .data);
-    }
-```
+The shift helpers support GCC's `-Os` build. For US builds with
+`COMPILER=gcc`, the Makefile generates `build/sssv.us.libgcc.ld` and
+places the selected archive members in resident code.
