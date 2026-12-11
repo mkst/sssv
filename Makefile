@@ -6,7 +6,6 @@ VERSION  := us
 COMPILER ?= ido
 
 NON_MATCHING ?= 0
-USE_GCC      ?= 0
 CRASH_SCREEN ?= 0
 
 # Colors
@@ -33,7 +32,6 @@ TARGET     = $(BUILD_DIR)/$(BASENAME).$(VERSION)
 LD_SCRIPT  = $(BASENAME).$(VERSION).ld
 
 LIBULTRA   = lib/libultra_rom.a
-LIBGCC     = lib/libgcc.a
 
 # Scrape linker script to determine what we need
 ld_objs = $(shell sed -nE 's#.*(build/.*\.$(1)\.o).*#\1#p' $(LD_SCRIPT) 2>/dev/null)
@@ -117,28 +115,10 @@ else
 endif
 
 LD_FLAGS_EXTRA =
-MAYBE_LIBGCC =
-GCC_C_FILES =
-GCC_C_OBJS =
-
-ifeq ($(USE_GCC),1)
-  GCC_C_FILES  = $(shell [ -f gcc_files.$(VERSION).txt ] && sed -e 's/#.*//' -e '/^[[:space:]]*$$/d' gcc_files.$(VERSION).txt)
-  GCC_C_OBJS   = $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(GCC_C_FILES)))
-  $(GCC_C_OBJS): CC = $(XGCC)
-  $(GCC_C_OBJS): CFLAGS = $(GCC_FLAGS)
-  $(GCC_C_OBJS): OPT_FLAGS = -O2
-  ifneq ($(strip $(GCC_C_FILES)),)
-	NON_MATCHING = 1
-	LD_FLAGS_EXTRA += -lgcc
-	MAYBE_LIBGCC = $(BUILD_DIR)/$(LIBGCC)
-  endif
-endif
-
-# COMPILER=gcc
 ifeq ($(COMPILER),gcc)
-  OPT_FLAGS = -O2
-  LD_FLAGS_EXTRA += -lgcc
-  MAYBE_LIBGCC = $(BUILD_DIR)/$(LIBGCC)
+  OPT_FLAGS = -Os
+  LIBGCC = $(BUILD_DIR)/lib/libgcc.a
+  LD_FLAGS_EXTRA += $(LIBGCC)
 endif
 
 # Tools
@@ -181,8 +161,9 @@ VERIFY = verify
 
 ifeq ($(NON_MATCHING),1)
   $(info Building NON_MATCHING ROM...)
-#   DEFINES += -DNON_MATCHING
-  DEFINES += -DAVOID_UB -DBUGFIX -DENABLE_CHEATS
+  DEFINES += -DNON_MATCHING
+  DEFINES += -DAVOID_UB
+  # DEFINES += -DBUGFIX -DENABLE_CHEATS
   VERIFY = no_verify
 endif
 
@@ -201,7 +182,17 @@ GCC_FLAGS += -mno-shared -march=vr4300 -mfix4300 -mabi=32 -mhard-float -mdivide-
 GCC_FLAGS += -fno-builtin -fsigned-char -fno-stack-protector -fno-common -fno-zero-initialized-in-bss -fno-PIC -fno-inline-functions -ffreestanding -fno-strict-aliasing -fwrapv
 GCC_FLAGS += $(CHECK_WARNINGS)
 
-LD_FLAGS   = -T $(LD_SCRIPT) -Map $(TARGET).map --no-check-sections
+ifeq ($(COMPILER),gcc)
+  # Preserve declaration order
+  GCC_FLAGS += -fno-toplevel-reorder
+endif
+
+LINK_SCRIPT = $(LD_SCRIPT)
+ifeq ($(VERSION):$(COMPILER),us:gcc)
+  LINK_SCRIPT = $(TARGET).libgcc.ld
+endif
+
+LD_FLAGS   = -T $(LINK_SCRIPT) -Map $(TARGET).map --no-check-sections
 
 ifeq ($(VERSION),eu)
   LD_FLAGS  +=  -T undefined_syms.$(VERSION).txt -T undefined_syms_auto.txt
@@ -288,10 +279,29 @@ distclean: clean
 
 ### Recipes
 
-$(TARGET).elf: $(LD_SCRIPT) $(BUILD_DIR)/$(LIBULTRA) $(ASM_OBJS) $(BIN_OBJS) $(C_OBJS) $(ALL_IMAGE_OBJS) $(RNC_OBJS) $(MAYBE_LIBGCC)
+ifeq ($(LINK_SCRIPT),$(TARGET).libgcc.ld)
+$(LINK_SCRIPT): $(LD_SCRIPT) Makefile
+	@mkdir -p $(@D)
+	@awk '/^[[:space:]]*_mainSegmentTextEnd[[:space:]]*=/ { \
+	    print "        $(LIBGCC):*(.text .text.* .rodata .rodata.*)"; count++ \
+	} { print } END { if (count != 1) { \
+	    print "Expected one _mainSegmentTextEnd in $<" > "/dev/stderr"; exit 1 \
+	} }' $< > $@.tmp
+	@mv $@.tmp $@
+endif
+
+$(TARGET).elf: $(LINK_SCRIPT) $(BUILD_DIR)/$(LIBULTRA) $(ASM_OBJS) $(BIN_OBJS) $(C_OBJS) $(ALL_IMAGE_OBJS) $(RNC_OBJS) $(LIBGCC)
 	@mkdir -p $$(dirname $@)
 	@$(LD) $(LD_FLAGS) $(LD_FLAGS_EXTRA) -o $@
 	@printf "[$(PINK) linker $(NO_COL)]  $<\n"
+
+ifeq ($(VERSION):$(COMPILER),us:gcc)
+GLOBAL_ASM_OBJS := $(filter-out $(BUILD_DIR)/src.us/entrypoint.c.o,$(GLOBAL_ASM_OBJS))
+$(BUILD_DIR)/src.us/entrypoint.c.o: src.us/entrypoint.s $(ASM_PROCESSOR_DIR)/prelude.inc Makefile
+	@mkdir -p $(@D)
+	@cat $(ASM_PROCESSOR_DIR)/prelude.inc $< | $(AS) $(ASFLAGS) -o $@ -
+	@printf "[$(GREEN)   as   $(NO_COL)]  $<\n"
+endif
 
 ifndef PERMUTER
 # GLOBAL_ASM functionality requires IDO compiler
