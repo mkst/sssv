@@ -27,7 +27,12 @@ u64         thread1_stack[43]; // weird size? could add some padding before?
 
 u64         thread9_stack[512]; // thread9_stack
 
+#if defined(PROFILE) || defined(PROFILE_DEMO)
+// Reserve room for resident profiling code before the overlays.
+u64         D_8028E230[642 - 0x1300 / sizeof(u64)];
+#else
 u64         D_8028E230[642]; // unused maybe 640 + padding? TODO: make static
+#endif
 
 OSMesg      D_8028F640[800]; // cmdBuf for osCreatePiManager
 

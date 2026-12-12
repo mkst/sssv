@@ -80,7 +80,9 @@ void submit_graphics_task(FrameContext *fc, s32 data_ptr, s32 data_size, s8 type
     task->msg = (OSMesg) msg; /* always 2 */
     task->framebuffer = fc->framebuffer;
 
+#ifndef PROFILE
     osDpSetStatus(DPC_CLR_CLOCK_CTR | DPC_CLR_CMD_CTR | DPC_CLR_PIPE_CTR | DPC_CLR_TMEM_CTR); // 0x3C0
+#endif
     osSendMesg(osScGetCmdQ(&sc), task, 1);
     taskIdx++;
 }

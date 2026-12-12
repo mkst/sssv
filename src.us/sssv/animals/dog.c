@@ -1,6 +1,10 @@
 #include <ultra64.h>
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 #include "dog.h"
 
 extern Gfx dog_back_detail[];
@@ -539,6 +543,9 @@ void func_802ED108_6FE7B8(void) {
     u16 ticks_remaining; // sp78?
     u8 tmp;
     u16 temp_t6;
+#ifdef PROFILE_DEMO
+    u32 profileStart;
+#endif
 
     if (((D_803D552C->movementMode == MOVEMENT_MODE_INJURED) || (D_803D552C->movementMode == MOVEMENT_MODE_CRITICAL)) && (SSSV_RAND(256) == 0x9C) && (gAnimalBehaviourEnabled != 0)) {
         play_sound_effect_at_location(SFX_UNKNOWN_182, 0x7000, 0, D_803D5530->position.xPos.h, D_803D5530->position.zPos.h, D_803D5530->position.yPos.h, 1.0f);
@@ -562,6 +569,9 @@ void func_802ED108_6FE7B8(void) {
     }
 
     if (spB2 == 0) {
+#ifdef PROFILE_DEMO
+        profileStart = profile_demo_detail_begin();
+#endif
         temp_t6 = gGameplayTick - D_803D552C->lastInputTick;
         if ((gAnimalBehaviourEnabled != 0) && (gUiFlowState.unk0 == 0) && (D_803D5530->unk4A == 0) && (temp_t6 != 0) && ((D_803D552C->movementMode == MOVEMENT_MODE_NORMAL) || (D_803D552C->movementMode == MOVEMENT_MODE_INJURED))) {
             if (D_803D552C->unk30A != 0) {
@@ -703,12 +713,18 @@ void func_802ED108_6FE7B8(void) {
             }
         }
         func_8038064C_791CFC();
+#ifdef PROFILE_DEMO
+        profile_demo_detail_end(DEMO_DOG_VISIBLE_UPDATE, profileStart);
+#endif
 
         if (((gDisplayListContext->usedModelViewMtxs +  30) < 250) &&
             (D_803F2EDA != 0) &&
             ((D_803D5538 != 0) || ((!gCameraUiState)) || (gCameraUiState == 2) || ((gCameraUiState == 1) && (D_803F2AA3 >= 0xB))) &&
             ((D_803F2C18[0] != 0) || (D_803D5538 == 0) || ((gCameras[gCameraId].cameraMode != 3) && (gCameras[gCameraId].cameraMode != 17)) || (gCameras[gCameraId].zoomIndex != -3))) {
 
+#ifdef PROFILE_DEMO
+            profileStart = profile_demo_detail_begin();
+#endif
             func_80127640(
                 &gDisplayListContext->modelViewMtx[gDisplayListContext->usedModelViewMtxs],
                 D_803D5530->position.xPos.w,
@@ -764,11 +780,17 @@ void func_802ED108_6FE7B8(void) {
                 func_802C78B0_6D8F60(19, 20, (D_803F2EC8 << 6) >> 6, (D_803F2EC8 << 6) >> 6, (D_803F2EC8 << 6) >> 6, D_803F2ED0, 0, 0, 0, dog_right_eye);
             }
             gSPPopMatrix(gOpaqueDL++, G_MTX_MODELVIEW);
+#ifdef PROFILE_DEMO
+            profile_demo_detail_end(DEMO_DOG_MODEL_DRAW, profileStart);
+#endif
         }
         func_8035D6A0_76ED50();
     } else {
         func_8035D6D0_76ED80();
     }
+#ifdef PROFILE_DEMO
+    profileStart = profile_demo_detail_begin();
+#endif
     if ((spB2 == 0) || (spB2 == 2)) {
         func_8034BD20_75D3D0(D_803D552C->position.xPos.h, D_803D552C->position.zPos.h, D_803D552C->position.yPos.h + (D_803D5524->height >> 1), D_803D552C->heading, img_D_01033190_6CA60_i4__png, 0x15, 0x12, 0x9B, 0, 0, 0, 0, D_803D5538);
     }
@@ -789,6 +811,9 @@ void func_802ED108_6FE7B8(void) {
     } else {
         set_single_collision_sphere(D_803D552C, 600, 900);
     }
+#ifdef PROFILE_DEMO
+    profile_demo_detail_end(DEMO_DOG_SHADOW_AND_SPHERES, profileStart);
+#endif
 
 }
 

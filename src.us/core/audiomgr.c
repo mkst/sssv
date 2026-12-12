@@ -5,6 +5,42 @@
 #include "audio.h"
 #include "simple.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#elif defined(PROFILE)
+#include "debug/debug.h"
+#endif
+
+#if defined(OPTIMIZE) && defined(__GNUC__)
+// Relevant fields of the envelope mixer in the bundled libultra_rom.a.
+typedef struct {
+    u8 pad00[0x30];
+    s32 segmentProgress;
+    s32 segmentEnd;
+    u8 pad38[4];
+    void *pendingUpdate;
+    u8 pad40[8];
+    s32 motion;
+} AudioEnvMixer;
+
+extern Acmd *__real_alEnvmixerPull(struct ALFilter_s *, s16 *, s32, s32, Acmd *);
+
+Acmd *__wrap_alEnvmixerPull(struct ALFilter_s *filter, s16 *out,
+                           s32 samples, s32 offset, Acmd *commands) {
+    AudioEnvMixer *mixer = (AudioEnvMixer *)filter;
+
+    // An empty update queue and stopped motion skip the source and emit no
+    // commands. Preserve the original pull's final signed progress clamp.
+    if (mixer->pendingUpdate == NULL && mixer->motion == AL_STOPPED) {
+        if (mixer->segmentEnd < mixer->segmentProgress) {
+            mixer->segmentProgress = mixer->segmentEnd;
+        }
+        return commands;
+    }
+    return __real_alEnvmixerPull(filter, out, samples, offset, commands);
+}
+#endif
+
 /****  type define's for structures unique to audiomgr ****/
 typedef union {
     struct {
@@ -29,6 +65,35 @@ typedef struct AudioInfo_s {
 #endif
     AudioMsg      msg;            /* completion message */
 } AudioInfo;
+
+#ifdef PROFILE_AUDIO_TIMING
+#define AUDIO_TIMING_CAPACITY 8192
+
+typedef struct {
+    u32 retraceReceived;
+    u32 submitTime;
+    u32 waitStart;
+    u32 taskDone;
+    s32 samplesBeforeSubmit;
+    s32 samplesAfterSubmit;
+    s32 samplesAtDone;
+    s32 submitResult; // -2 means there was no previous buffer to submit
+    s32 requestedSamples;
+    s32 queuedMessages;
+    u32 taskSubmitted;
+    u32 rspStart;
+    u32 schedulerSpEvent;
+    u32 replySent;
+    u32 retraceFrame;
+} AudioTiming;
+
+// Use uncached expansion RAM so GDB can read completed records while paused.
+volatile AudioTiming *gAudioTimingRecords;
+volatile u32 gAudioTimingCount;
+const u32 gAudioTimingCapacity = AUDIO_TIMING_CAPACITY;
+const u32 gAudioTimingRecordSize = sizeof(AudioTiming);
+static volatile AudioTiming audioTiming;
+#endif
 
 typedef struct {
     Acmd          *ACMDList[NUM_ACMD_LISTS];
@@ -63,6 +128,37 @@ OSMesgQueue     *sched_cmdQ; // 0x8023d408
 #endif
 
 AMAudioMgr      __am;       // 0x8023F410
+
+#ifdef PROFILE_AUDIO_TIMING
+extern void __real_osSpTaskStartGo(OSTask *task);
+extern s32 __real_osRecvMesg(OSMesgQueue *queue, OSMesg *message, s32 flags);
+extern s32 __real_osSendMesg(OSMesgQueue *queue, OSMesg message, s32 flags);
+
+void __wrap_osSpTaskStartGo(OSTask *task) {
+    if (task->t.type == M_AUDTASK) {
+        audioTiming.rspStart = osGetCount();
+    }
+    __real_osSpTaskStartGo(task);
+}
+
+s32 __wrap_osRecvMesg(OSMesgQueue *queue, OSMesg *message, s32 flags) {
+    s32 result = __real_osRecvMesg(queue, message, flags);
+
+    // libultra's scheduler registers message 667 for OS_EVENT_SP.
+    if (result == 0 && queue == &sc.interruptQ && (u32)*message == 667 &&
+        sc.curRSPTask != NULL && sc.curRSPTask->list.t.type == M_AUDTASK) {
+        audioTiming.schedulerSpEvent = osGetCount();
+    }
+    return result;
+}
+
+s32 __wrap_osSendMesg(OSMesgQueue *queue, OSMesg message, s32 flags) {
+    if (queue == &__am.audioReplyMsgQ) {
+        audioTiming.replySent = osGetCount();
+    }
+    return __real_osSendMesg(queue, message, flags);
+}
+#endif
 
 static u64      audioStack[AUDIO_STACKSIZE/sizeof(u64)]; // 0x80241358
 
@@ -261,6 +357,11 @@ void __amMain(void *arg)
 #endif
 
     osScAddClient(&sc, &client, &__am.audioFrameMsgQ);
+#ifdef PROFILE_AUDIO_TIMING
+    if (osMemSize >= 0x800000) {
+        gAudioTimingRecords = OS_PHYSICAL_TO_K1(0x400000);
+    }
+#endif
 #ifdef SSSV
     errorCount = 0;
 #endif
@@ -280,16 +381,37 @@ void __amMain(void *arg)
         switch (msg->gen.type)
         {
             case (OS_SC_RETRACE_MSG):
+#ifdef PROFILE_AUDIO_TIMING
+                audioTiming.retraceReceived = osGetCount();
+                audioTiming.queuedMessages = __am.audioFrameMsgQ.validCount;
+                audioTiming.waitStart = 0;
+                audioTiming.taskDone = 0;
+                audioTiming.samplesAtDone = -1;
+                audioTiming.taskSubmitted = 0;
+                audioTiming.rspStart = 0;
+                audioTiming.schedulerSpEvent = 0;
+                audioTiming.replySent = 0;
+                audioTiming.retraceFrame = sc.frameCount;
+#endif
                 validTask = __amHandleFrameMsg(__am.audioInfo[audFrameCt % 3],
                                                lastInfo);
                 if(validTask)
                 {
                     /* wait for done message */
+#ifdef PROFILE_AUDIO_TIMING
+                    audioTiming.waitStart = osGetCount();
+#endif
                     osRecvMesg(&__am.audioReplyMsgQ, (OSMesg *)&msg,
                                OS_MESG_BLOCK);
                     __amHandleDoneMsg(msg->done.info);
                     lastInfo = msg->done.info;
                 }
+#ifdef PROFILE_AUDIO_TIMING
+                if (gAudioTimingRecords != NULL) {
+                    gAudioTimingRecords[gAudioTimingCount & (AUDIO_TIMING_CAPACITY - 1)] = audioTiming;
+                    gAudioTimingCount++;
+                }
+#endif
                 break;
 
             case (OS_SC_PRE_NMI_MSG):
@@ -325,12 +447,28 @@ u32 __amHandleFrameMsg(AudioInfo *info, AudioInfo *lastInfo)
     s32 pad[2];
 #endif
 
+#ifdef PROFILE
+    u32 profileStart = osGetCount();
+#endif
+
+#ifdef PROFILE_DEMO
+    profile_demo_audio_switch(DEMO_AUDIO_DMA);
+#endif
     __clearAudioDMA(); /* call once a frame, before doing alAudioFrame */
+#ifdef PROFILE_DEMO
+    profile_demo_audio_switch(DEMO_AUDIO_UNTIMED);
+#endif
 
     audioPtr = (s16 *) osVirtualToPhysical(info->data);
 
+#ifdef PROFILE_AUDIO_TIMING
+    audioTiming.submitTime = osGetCount();
+    audioTiming.samplesBeforeSubmit = osAiGetLength() >> 2;
+    audioTiming.submitResult = lastInfo ? osAiSetNextBuffer(lastInfo->data, lastInfo->frameSamples << 2) : -2;
+#else
     if (lastInfo)
         osAiSetNextBuffer(lastInfo->data, lastInfo->frameSamples<<2);
+#endif
 
 
     /* calculate how many samples needed for this frame to keep the DAC full */
@@ -341,8 +479,18 @@ u32 __amHandleFrameMsg(AudioInfo *info, AudioInfo *lastInfo)
     if(info->frameSamples < minFrameSize)
         info->frameSamples = minFrameSize;
 
+#ifdef PROFILE_AUDIO_TIMING
+    audioTiming.samplesAfterSubmit = samplesLeft;
+    audioTiming.requestedSamples = info->frameSamples;
+#endif
+#ifdef PROFILE_DEMO
+    profile_demo_audio_build_begin();
+#endif
     cmdp = alAudioFrame(__am.ACMDList[curAcmdList], &cmdLen, audioPtr,
                         info->frameSamples);
+#ifdef PROFILE_DEMO
+    profile_demo_audio_build_end(info->frameSamples, cmdLen, &__am.g.drvr);
+#endif
 
     if(cmdLen == 0)  /* no task produced, return zero to show no valid task */
         return 0;
@@ -375,7 +523,17 @@ u32 __amHandleFrameMsg(AudioInfo *info, AudioInfo *lastInfo)
     t->list.t.yield_data_ptr = NULL;
     t->list.t.yield_data_size = 0;
 
+#ifdef PROFILE
+    profile_audio_build(osGetCount() - profileStart);
+#endif
+
+#ifdef PROFILE_DEMO
+    profile_demo_audio_event(DEMO_AUDIO_TASKS, 1);
+#endif
 #ifdef SSSV
+#ifdef PROFILE_AUDIO_TIMING
+    audioTiming.taskSubmitted = osGetCount();
+#endif
     osSendMesg(osScGetCmdQ(&sc), (OSMesg) &t->next, OS_MESG_BLOCK);
 #else
     osSendMesg(sched_cmdQ, (OSMesg) t, OS_MESG_BLOCK);
@@ -390,7 +548,13 @@ void __amHandleDoneMsg(AudioInfo *info)
     s32    samplesLeft;
     static int firstTime = 1;
 
+#ifdef PROFILE_AUDIO_TIMING
+    audioTiming.taskDone = osGetCount();
+#endif
     samplesLeft = osAiGetLength()>>2;
+#ifdef PROFILE_AUDIO_TIMING
+    audioTiming.samplesAtDone = samplesLeft;
+#endif
     if (samplesLeft == 0 && !firstTime)
     {
         PRINTF("audio: ai out of samples\n");
@@ -474,6 +638,21 @@ s32 __amDMA(s32 addr, s32 len, void *state)
 }
 
 
+#ifdef PROFILE_DEMO
+static s32 profile_sample_dma(s32 addr, s32 len, void *state)
+{
+    s16 previous = nextDMA;
+    s32 result;
+
+    profile_demo_audio_switch(DEMO_AUDIO_DMA);
+    result = __amDMA(addr, len, state);
+    profile_demo_audio_switch(DEMO_AUDIO_SYNTH);
+    profile_demo_audio_event(DEMO_AUDIO_LOOKUPS, 1);
+    profile_demo_audio_event(DEMO_AUDIO_TRANSFERS, nextDMA - previous);
+    return result;
+}
+#endif
+
 ALDMAproc __amDmaNew(AMDMAState **state)
 {
     int         i;
@@ -487,7 +666,11 @@ ALDMAproc __amDmaNew(AMDMAState **state)
 
     *state = &dmaState;  /* state is never used in this case */
 
+#ifdef PROFILE_DEMO
+    return profile_sample_dma;
+#else
     return __amDMA;
+#endif
 }
 
 void __clearAudioDMA(void)

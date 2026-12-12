@@ -1,6 +1,10 @@
 #include <ultra64.h>
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 // External data referenced by this file.
 extern s16  D_803A5560_7B6C10[4];
 extern s16  D_803A5568_7B6C18[];
@@ -102,6 +106,13 @@ void func_80305368_716A18(struct079 *arg0) {
     s16 pad1;
     s16 max_height; // sp58
     s16 min_height; // sp56
+#ifdef PROFILE_DEMO
+    u32 scanStart;
+    u32 visited = 0;
+    u32 eligible = 0;
+    u32 duplicates = 0;
+    u32 primaryOutside = 0;
+#endif
 
 
     if ((D_803D5524->class == 0x40) || (D_803D5524->waterClass & WATER_SWIM)) {
@@ -147,17 +158,47 @@ void func_80305368_716A18(struct079 *arg0) {
     arg0->unk54 = arg0->distance = MAX_INT;
     arg0->unk60 = arg0->unk58 = NULL;
 
+#ifdef PROFILE_DEMO
+    scanStart = profile_demo_detail_begin();
+#endif
     for (j = start_1; j <= end_1; j++) {
         for (k = start_2; k <= end_2; k++) {
             idx = (k + (j * 5));
             for (var_s5 = gCollisionGridHeads[idx].next; var_s5 != NULL; var_s5 = var_s5->next) {
+#ifdef PROFILE_DEMO
+                visited++;
+#endif
                 animal = var_s5->animal;
+#ifdef PROFILE_DEMO
+                // Count earlier registrations in this rectangle, including
+                // entities whose primary node is outside the rectangle.
+                {
+                    s32 registration;
+                    u16 cell = animal->collisionGridCells[0];
+
+                    if (cell % 5 < start_2 || cell % 5 > end_2 ||
+                        cell / 5 < start_1 || cell / 5 > end_1) {
+                        primaryOutside++;
+                    }
+                    for (registration = 0; registration < 4; registration++) {
+                        cell = animal->collisionGridCells[registration];
+                        if (cell < idx && cell % 5 >= start_2 && cell % 5 <= end_2 &&
+                            cell / 5 >= start_1 && cell / 5 <= end_1) {
+                            duplicates++;
+                            break;
+                        }
+                    }
+                }
+#endif
                 temp_v1_4 = animal->unk16C;
 
                 if (temp_v1_4->objectType < OB_TYPE_ANIMAL_OFFSET) {
                     // it's an object
                     if ((temp_v1_4->behaviourFlags.unk1 == 0) && (temp_v1_4->objectType != OBJECT_TELEPORTER_BASE) && (temp_v1_4->objectType != OBJECT_ENTRANCE_TELEPORTER) && (temp_v1_4->objectType != OBJECT_EXIT_TELEPORTER)) {
                         if ((temp_v1_4->objectCategory != 1) && (temp_v1_4->objectCategory != 9) && (temp_v1_4->orientationMode != 2) && (animal != D_803D552C->navTarget) && (animal != D_803D552C->unk320)) {
+#ifdef PROFILE_DEMO
+                            eligible++;
+#endif
                             dist = ABS(animal->position.xPos.h - x_pos) + ABS(animal->position.zPos.h - z_pos);
                             dist = dist - D_803D5524->radius;
                             if (temp_v1_4->objectCategory == 2) {
@@ -178,6 +219,9 @@ void func_80305368_716A18(struct079 *arg0) {
                 } else if ((animal != (Animal*)D_803D5530) && (temp_v1_4->objectType != OB_TYPE_ANIMAL_OFFSET+EVO_TRANSFER)) {
                     // its an animal
                     if ((animal->position.yPos.h < max_height) && (min_height < animal->position.yPos.h)) {
+#ifdef PROFILE_DEMO
+                        eligible++;
+#endif
                         if ((func_80362B00_7741B0(animal) != 0) || ((can_swim((Animal*)D_803D5530) != 0) && (func_80362B60_774210(animal) == 0))) {
                             ai_behavior = 0;
                         } else {
@@ -249,6 +293,9 @@ void func_80305368_716A18(struct079 *arg0) {
             }
         }
     }
+#ifdef PROFILE_DEMO
+    profile_demo_nav_scan(scanStart, visited, eligible, D_803D553C, duplicates, primaryOutside);
+#endif
 }
 
 // ESA: func_80078EAC
@@ -1573,6 +1620,14 @@ void func_80309EDC_71B58C(Animal *arg0) {
 
 void func_80309F38_71B5E8(void) {
     LevelRegion *tmp;
+#ifdef PROFILE_DEMO
+    u32 navStart = profile_demo_detail_begin();
+    u32 scanStart;
+    u32 distanceStart;
+    u32 stateStart;
+    u32 animal;
+    u32 state;
+#endif
 
     if (D_803D552C->unk2C4 > 0) {
         D_803D552C->unk2C4--;
@@ -1604,7 +1659,13 @@ void func_80309F38_71B5E8(void) {
             D_803D5530->unk18C.unk1[4] = D_803D5530->unk192.unk1[0];
         }
     }
+#ifdef PROFILE_DEMO
+    scanStart = profile_demo_detail_begin();
+#endif
     func_80305368_716A18(&D_803E4BE0);
+#ifdef PROFILE_DEMO
+    distanceStart = profile_demo_detail_begin();
+#endif
 
     if (D_803D552C->aiTarget != NULL) {
         D_803D552C->targetDistance = sqrtf(
@@ -1626,6 +1687,11 @@ void func_80309F38_71B5E8(void) {
         }
     }
 
+#ifdef PROFILE_DEMO
+    animal = D_803D553C;
+    state = D_803D552C->unk270;
+    stateStart = profile_demo_detail_begin();
+#endif
     switch (D_803D552C->unk270) {
     case 0:
         if (D_803D552C->waypointMode != WAYPOINT_MODE_ENGAGE_PLAYER) {
@@ -1797,6 +1863,11 @@ void func_80309F38_71B5E8(void) {
     }
 
     D_803D552C->unk2B4.unk8 = 0;
+#ifdef PROFILE_DEMO
+    profile_demo_nav_phases(scanStart - navStart, distanceStart - scanStart,
+                            stateStart - distanceStart, profile_demo_detail_begin() - stateStart,
+                            animal, state);
+#endif
 }
 
 // ESA: func_8007CE7C

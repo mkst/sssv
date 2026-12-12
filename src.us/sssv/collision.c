@@ -1,6 +1,10 @@
 #include <ultra64.h>
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 
 // ========================================================
 // .data
@@ -60,19 +64,52 @@ void func_802B4D20_6C63D0(void) {
     s32 var_s3;
     s32 var_s4;
 
+#ifdef PROFILE_DEMO
+    ProfileDemoCollisionPass pass = {0};
+    ProfileDemoCollisionDetail detail;
+    ProfileDemoCollisionClock start;
+    ProfileDemoCollisionClock boundsStart;
+    ProfileDemoCollisionClock hitboxStart;
+    ProfileDemoCollisionClock responseStart;
+    ProfileDemoCollisionClock end;
+    u32 previousPairs;
+
+    bzero(&detail, sizeof(detail));
+    profile_demo_collision_clock(&start);
+#endif
+
     for (i = 0; i < 40; i++) {
+#ifdef PROFILE_DEMO
+        previousPairs = pass.pairs;
+#endif
         for (sp130 = gCollisionGridHeads[i].next; sp130 != NULL; sp130 = sp130->next) {
             for (sp12C = sp130->next; sp12C != NULL; sp12C = sp12C->next) {
+#ifdef PROFILE_DEMO
+                pass.pairs++;
+#endif
 
                 if ((((sp130->animal->collisionGridCells[0] == i) && (sp12C->animal->collisionGridCells[0] == i)) ||
                      ((sp130->animal->collisionGridCells[0] == i) && (sp12C->animal->collisionGridCells[0] < i)) ||
                      ((sp12C->animal->collisionGridCells[0] == i) && (sp130->animal->collisionGridCells[0] < i)))) {
 
+#ifdef PROFILE_DEMO
+                    detail.primaryPairs++;
+#endif
                     if ((D_803B1BAC_7C325C[sp130->animal->unk16C->objectCategory] & (1 << (0xF - sp12C->animal->unk16C->objectCategory))) != 0) {
 
+#ifdef PROFILE_DEMO
+                        detail.categoryPairs++;
+                        profile_demo_collision_clock(&boundsStart);
+#endif
                         if ((((diff = sp130->animal->newPosition.xPos.h - sp12C->animal->newPosition.xPos.h) < 0 ? -(sp130->animal->newPosition.xPos.h - sp12C->animal->newPosition.xPos.h) : (sp130->animal->newPosition.xPos.h - sp12C->animal->newPosition.xPos.h)) < (sp130->animal->unk34 + sp12C->animal->unk34)) &&
                             (((diff = sp130->animal->newPosition.zPos.h - sp12C->animal->newPosition.zPos.h) < 0 ? -(sp130->animal->newPosition.zPos.h - sp12C->animal->newPosition.zPos.h) : (sp130->animal->newPosition.zPos.h - sp12C->animal->newPosition.zPos.h)) < (sp130->animal->unk34 + sp12C->animal->unk34)) &&
                             (((diff = ((sp130->animal->newPosition.yPos.h + (sp130->animal->unk42 >> 1)) - sp12C->animal->newPosition.yPos.h) - (sp12C->animal->unk42 >> 1)) < 0 ? -(((sp130->animal->newPosition.yPos.h + (sp130->animal->unk42 >> 1)) - sp12C->animal->newPosition.yPos.h) - (sp12C->animal->unk42 >> 1)) : (((sp130->animal->newPosition.yPos.h + (sp130->animal->unk42 >> 1)) - sp12C->animal->newPosition.yPos.h) - (sp12C->animal->unk42 >> 1))) < (sp130->animal->unk36 + sp12C->animal->unk36))) {
+#ifdef PROFILE_DEMO
+                            profile_demo_collision_clock(&end);
+                            detail.boundsCycles += end.elapsed - boundsStart.elapsed;
+                            detail.boundsCpuCycles += end.cpu - boundsStart.cpu;
+                            detail.overlapPairs++;
+#endif
                             animal1 = sp130->animal;
                             animal2 = sp12C->animal;
 
@@ -87,11 +124,21 @@ void func_802B4D20_6C63D0(void) {
                                     ((animal2->unk15C == 0) || ((Entity *)animal1 != animal2->owner))) {
 
 
+#ifdef PROFILE_DEMO
+                                    pass.hitboxTests++;
+                                    profile_demo_collision_clock(&hitboxStart);
+#endif
                                     mode = func_802B5E48_6C74F8(animal1, animal2, &D_803D60D0, &D_803D60D4);
 
                                     if (((D_803D60D4 != 0) && (D_803D60D0(animal2, animal1, &D_803D60D8, &D_803D60DC, animal2->newPosition.xPos, animal2->newPosition.zPos, animal2->newPosition.yPos, animal1->newPosition.xPos, animal1->newPosition.zPos, animal1->newPosition.yPos) != 0)) ||
                                         ((D_803D60D4 == 0) && (D_803D60D0(animal1, animal2, &D_803D60D8, &D_803D60DC, animal1->newPosition.xPos, animal1->newPosition.zPos, animal1->newPosition.yPos, animal2->newPosition.xPos, animal2->newPosition.zPos, animal2->newPosition.yPos) != 0))) {
 
+#ifdef PROFILE_DEMO
+                                        profile_demo_collision_clock(&responseStart);
+                                        detail.hitboxCycles += responseStart.elapsed - hitboxStart.elapsed;
+                                        detail.hitboxCpuCycles += responseStart.cpu - hitboxStart.cpu;
+                                        detail.contacts++;
+#endif
                                         animal1->unk4C.unk19 = 1;
                                         animal2->unk4C.unk19 = 1;
 
@@ -281,15 +328,39 @@ void func_802B4D20_6C63D0(void) {
                                                 func_802B7BC8_6C9278(animal1, animal2);
                                             }
                                         }
+#ifdef PROFILE_DEMO
+                                        profile_demo_collision_clock(&end);
+                                        detail.responseCycles += end.elapsed - responseStart.elapsed;
+                                        detail.responseCpuCycles += end.cpu - responseStart.cpu;
+                                    } else {
+                                        profile_demo_collision_clock(&end);
+                                        detail.hitboxCycles += end.elapsed - hitboxStart.elapsed;
+                                        detail.hitboxCpuCycles += end.cpu - hitboxStart.cpu;
+#endif
                                     }
                                 }
                             }
+#ifdef PROFILE_DEMO
+                        } else {
+                            profile_demo_collision_clock(&end);
+                            detail.boundsCycles += end.elapsed - boundsStart.elapsed;
+                            detail.boundsCpuCycles += end.cpu - boundsStart.cpu;
+#endif
                         }
                     }
                 }
             }
         }
+#ifdef PROFILE_DEMO
+        if (pass.pairs - previousPairs > pass.busiestPairs) {
+            pass.busiestPairs = pass.pairs - previousPairs;
+            pass.busiestCell = i;
+        }
+#endif
     }
+#ifdef PROFILE_DEMO
+    profile_demo_collision_pass(&start, &pass, &detail);
+#endif
 }
 
 // ESA: func_80071AC0

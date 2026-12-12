@@ -2,6 +2,10 @@
 
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 #include "pp.h"
 
 
@@ -1295,6 +1299,11 @@ void render_title_screen_frame(FrameContext *arg0) {
             // PRESS START
             display_text_centered(&gMainDL, get_message_address_by_id(MSG_PRESS_START), 0xA0, 0xC8, 16.0f, 16.0f);
         }
+#ifdef PROFILE_DEMO
+        // The title screen increments the index before loading the demo.
+        gAttractModeState = PROFILE_DEMO_ATTRACT_INDEX - 1;
+        D_80299E1C_63D4BC = 1884;
+#endif
         D_80299E1C_63D4BC += 1;
         if (D_80299E1C_63D4BC >= 1885) {
             if (gAttractModeState >= 6) {

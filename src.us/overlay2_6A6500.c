@@ -1,6 +1,10 @@
 #include <ultra64.h>
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 void reset_object_render_queues(void);
 
 // ========================================================
@@ -128,6 +132,9 @@ void func_80294E50_6A6500(void) {
             read_controller_input(gControllerInput);
         }
 
+#ifdef PROFILE_DEMO
+        profile_demo_input();
+#endif
         update_fog_transition();
         update_water_color_transition();
         update_level_lighting();
@@ -157,6 +164,9 @@ void func_80294E50_6A6500(void) {
         setup_world_perspective_6AB090(gDisplayListContext);
         setup_frame_render_state(gDisplayListContext, &gMainDL);
         set_fog_position_and_color(&gMainDL);
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_RENDER_SETUP);
+#endif
         func_802C87E0_6D9E90();
         if (did_music_animation_phase_wrap() != 0) {
             gLevelProgress |= LEVEL_PROGRESS_FLAG_32;
@@ -179,6 +189,9 @@ void func_80294E50_6A6500(void) {
 
         gSPDisplayList(gMainDL++, &gDisplayListContext->gAuxDL);
 
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_STARFIELD_AND_FRAME_STATE);
+#endif
         advance_water_animation();
         D_803F2D50.unk18 = 1;
 #ifdef __sgi
@@ -191,20 +204,35 @@ void func_80294E50_6A6500(void) {
             func_8029726C_6A891C(D_803C0740);
             func_80296C8C_6A833C(D_803C0740);
         }
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_WATER_AND_MAP_UPDATE);
+#endif
         func_802B4D20_6C63D0();
         func_802FA6D8_70BD88();
         func_80397840_7A8EF0();
         func_802DA7F0_6EBEA0();
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_COLLISION_AND_ANIMATION);
+#endif
         func_802D6738_6E7DE8();
         func_802CB394_6DCA44(gDisplayListContext);
 
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_PARTICLES);
+#endif
         gMainViewport.vp.vscale[0] = gScreenWidth  << 1;
         gMainViewport.vp.vscale[1] = gScreenHeight << 1;
         gMainViewport.vp.vtrans[0] = gScreenWidth  << 1;
         gMainViewport.vp.vtrans[1] = gScreenHeight << 1;
 
         func_802DE950_6F0000();
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_TAILS_AND_VIEWPORT);
+#endif
         func_802C8878_6D9F28();
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_ANIMALS);
+#endif
         func_802E072C_6F1DDC(0);
 
         gSPDisplayList(gMainDL++, &gDisplayListContext->gOpaqueDL);
@@ -220,11 +248,20 @@ void func_80294E50_6A6500(void) {
             D_801D9ED4 = 10;
         }
         set_fog_position_and_color(&gMainDL);
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_OBJECT_DRAW);
+#endif
         if ((gCameraUiState != 2) || (D_803F6468 >= 7)) {
             draw_visible_world_cell_opaque_pass(gDisplayListContext);
         }
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_OPAQUE_WORLD);
+#endif
         func_80297628_6A8CD8(D_803C0740, gDisplayListContext);
 
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_WATER_DRAW);
+#endif
         gSPDisplayList(gMainDL++, D_01003A58_3D328);
         gDPSetTextureLOD(gMainDL++, G_TL_TILE);
         gSPTexture(gMainDL++, 32768, 32768, 0, G_TX_RENDERTILE, G_ON);
@@ -234,6 +271,9 @@ void func_80294E50_6A6500(void) {
         }
         draw_visible_world_cell_translucent_pass(gDisplayListContext);
 
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_TRANSLUCENT_WORLD);
+#endif
         gSPDisplayList(gMainDL++, &gDisplayListContext->gLayer0DL);
         gSPDisplayList(gMainDL++, &gDisplayListContext->gLayer1DL);
         gSPDisplayList(gMainDL++, &D_01004360_3DC30);
@@ -279,9 +319,15 @@ void func_80294E50_6A6500(void) {
         gDPSetCombineMode(gMainDL++, G_CC_PRIMITIVE, G_CC_PRIMITIVE);
         gDPFillRectangle(gMainDL++, 23, 186, 117, 221);
 
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_EFFECTS_AND_HUD);
+#endif
         // re-orient camera?
         func_80299140_6AA7F0();
 
+#ifdef PROFILE_DEMO
+        profile_demo_phase_end(DEMO_CAMERA_TERRAIN);
+#endif
         gSPTexture(gMainDL++, 0, 0, 0, G_TX_RENDERTILE, G_OFF);
 
         if (D_803C0420 != 0) {

@@ -2,6 +2,12 @@
 
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#elif defined(PROFILE)
+#include "debug/debug.h"
+#endif
+
 // ========================================================
 // .data
 // ========================================================
@@ -398,11 +404,21 @@ void thread7(void) {
         }
 
         gFrameContextPtr = temp_a0;
+#ifdef PROFILE_DEMO
+        profile_demo_frame_begin();
+#elif defined(PROFILE)
+        profile_frame_begin();
+#endif
         if (D_80152E9C == 0) {
             func_80294E50_6384F0(); // call overlay1 entrypoint
         } else {
             func_8012A588();
         }
+#ifdef PROFILE_DEMO
+        profile_demo_frame_end();
+#elif defined(PROFILE)
+        profile_frame_end(&gMainDL);
+#endif
         osWritebackDCacheAll();
         osSendMesg(&D_80291078, D_80291054, OS_MESG_BLOCK);
     }

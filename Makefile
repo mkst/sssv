@@ -5,6 +5,12 @@ VERSION  := us
 
 COMPILER ?= ido
 
+PROFILE      ?= 0
+PROFILE_DEMO ?= 0
+PROFILE_AUDIO_DETAIL ?= 1
+PROFILE_AUDIO_TIMING ?= 0
+DEMO_LEVEL   ?= europe
+OPTIMIZE     ?= 0
 NON_MATCHING ?= 0
 CRASH_SCREEN ?= 0
 
@@ -21,7 +27,46 @@ CYAN    := \033[0;36m
 
 # Directories
 
-BUILD_DIR := build
+ifneq ($(filter 1,$(PROFILE) $(PROFILE_DEMO)),)
+  ifneq ($(VERSION),us)
+    $(error Profiling is supported for VERSION=us)
+  endif
+  ifeq ($(PROFILE_DEMO),1)
+    BUILD_DIR := build/profile-demo-$(COMPILER)
+    PROFILE_SRC := src.us/debug/demo.c
+    ifeq ($(DEMO_LEVEL),arctic)
+      BUILD_DIR := $(BUILD_DIR)-arctic
+    else ifeq ($(DEMO_LEVEL),fishy)
+      BUILD_DIR := $(BUILD_DIR)-fishy
+    else ifneq ($(DEMO_LEVEL),europe)
+      $(error DEMO_LEVEL must be europe, arctic, or fishy)
+    endif
+    ifneq ($(PROFILE_AUDIO_DETAIL):$(OPTIMIZE),1:0)
+      BUILD_DIR := $(BUILD_DIR)-audio-coarse
+    endif
+  else
+    BUILD_DIR := build/profile-$(COMPILER)
+    PROFILE_SRC := src.us/debug/debug.c
+  endif
+else ifeq ($(PROFILE_AUDIO_TIMING),1)
+  ifneq ($(VERSION):$(COMPILER),us:gcc)
+    $(error PROFILE_AUDIO_TIMING=1 requires VERSION=us COMPILER=gcc)
+  endif
+  BUILD_DIR := build/profile-audio-timing-gcc
+else
+  BUILD_DIR := build
+endif
+ifeq ($(PROFILE_AUDIO_TIMING),1)
+  ifneq ($(filter 1,$(PROFILE) $(PROFILE_DEMO) $(OPTIMIZE)),)
+    $(error PROFILE_AUDIO_TIMING=1 runs independently of PROFILE, PROFILE_DEMO, and OPTIMIZE)
+  endif
+endif
+ifeq ($(OPTIMIZE),1)
+  ifneq ($(VERSION),us)
+    $(error OPTIMIZE=1 is supported for VERSION=us)
+  endif
+  BUILD_DIR := $(if $(PROFILE_SRC),$(BUILD_DIR)-opt,build/opt-$(COMPILER))
+endif
 SRC_DIR   := src.$(VERSION)
 
 TOOLS_DIR := tools
@@ -34,7 +79,7 @@ LD_SCRIPT  = $(BASENAME).$(VERSION).ld
 LIBULTRA   = lib/libultra_rom.a
 
 # Scrape linker script to determine what we need
-ld_objs = $(shell sed -nE 's#.*(build/.*\.$(1)\.o).*#\1#p' $(LD_SCRIPT) 2>/dev/null)
+ld_objs = $(shell sed -nE 's#.*build/(.*\.$(1)\.o).*#$(BUILD_DIR)/\1#p' $(LD_SCRIPT) 2>/dev/null)
 
 # Source
 ASM_OBJS        := $(call ld_objs,s)
@@ -167,6 +212,38 @@ ifeq ($(NON_MATCHING),1)
   VERIFY = no_verify
 endif
 
+ifneq ($(PROFILE_SRC),)
+  PROFILE_OBJ = $(BUILD_DIR)/$(PROFILE_SRC).o
+  C_OBJS += $(PROFILE_OBJ)
+  VERIFY = no_verify
+endif
+ifeq ($(OPTIMIZE),1)
+  DEFINES += -DOPTIMIZE
+  VERIFY = no_verify
+endif
+ifeq ($(PROFILE_AUDIO_TIMING),1)
+  DEFINES += -DPROFILE_AUDIO_TIMING
+endif
+ifeq ($(PROFILE_DEMO),1)
+  DEFINES += -DPROFILE_DEMO
+  ifeq ($(PROFILE_AUDIO_DETAIL):$(OPTIMIZE),1:0)
+    DEFINES += -DPROFILE_AUDIO_DETAIL
+  endif
+  ifeq ($(DEMO_LEVEL),arctic)
+    DEFINES += -DPROFILE_DEMO_ARCTIC
+  else ifeq ($(DEMO_LEVEL),fishy)
+    DEFINES += -DPROFILE_DEMO_FISHY
+  endif
+  $(BUILD_DIR)/src.us/overlay1_6384F0.c.o: src.us/debug/demo.h
+  $(PROFILE_OBJ) $(BUILD_DIR)/src.us/buffers/unused.c.o $(BUILD_DIR)/src.us/core/audiomgr.c.o $(BUILD_DIR)/src.us/core/thread6.c.o $(BUILD_DIR)/src.us/overlay2_6A6500.c.o $(BUILD_DIR)/src.us/overlay2_6D9AF0.c.o $(BUILD_DIR)/src.us/overlay2_716900.c.o $(BUILD_DIR)/src.us/overlay2_78E9F0.c.o $(BUILD_DIR)/src.us/sssv/collision.c.o $(BUILD_DIR)/src.us/sssv/animals/dog.c.o: src.us/debug/demo.h
+else ifeq ($(PROFILE),1)
+  DEFINES += -DPROFILE
+endif
+ifneq ($(PROFILE_SRC),)
+  ASM_OBJS += $(BUILD_DIR)/src.us/debug/profile_dispatch.s.o
+  PROFILE_PATCH = $(TOOLS_DIR)/patch_profile_dispatch.py
+endif
+
 ifeq ($(CRASH_SCREEN),1)
   C_OBJS += build/src.us/debug/crash_screen.c.o
 endif
@@ -192,14 +269,38 @@ ifeq ($(VERSION):$(COMPILER),us:gcc)
   LINK_SCRIPT = $(TARGET).libgcc.ld
 endif
 
+ifneq ($(PROFILE_SRC),)
+  LINK_SCRIPT = $(TARGET).profile.ld
+else ifeq ($(OPTIMIZE),1)
+  LINK_SCRIPT = $(TARGET).opt.ld
+endif
+
 LD_FLAGS   = -T $(LINK_SCRIPT) -Map $(TARGET).map --no-check-sections
+ifeq ($(PROFILE_AUDIO_TIMING),1)
+  LD_FLAGS += --wrap=osSpTaskStartGo --wrap=osRecvMesg --wrap=osSendMesg
+endif
+ifeq ($(PROFILE_DEMO),1)
+  LD_FLAGS += --wrap=classify_object_visibility --wrap=resolve_movement_and_collision \
+              --wrap=func_80309F38_71B5E8 --wrap=func_802A935C_6BAA0C --wrap=func_802AA0A0_6BB750 \
+              --wrap=func_802A78CC_6B8F7C --wrap=func_802AAAB0_6BC160 --wrap=alSavePull
+  ifeq ($(PROFILE_AUDIO_DETAIL):$(OPTIMIZE),1:0)
+    LD_FLAGS += --wrap=alEnvmixerPull --wrap=alAuxBusPull --wrap=alFxPull
+  endif
+endif
+ifeq ($(COMPILER):$(OPTIMIZE),gcc:1)
+  LD_FLAGS += --wrap=alEnvmixerPull
+endif
+ifeq ($(PROFILE):$(PROFILE_DEMO),1:0)
+  LD_FLAGS += --wrap=osRecvMesg --wrap=osSpTaskStartGo --wrap=osSpTaskYield --wrap=osSpTaskYielded
+  $(BUILD_DIR)/src.us/core/thread6.c.o $(BUILD_DIR)/src.us/core/audiomgr.c.o $(BUILD_DIR)/src.us/debug/debug.c.o: src.us/debug/debug.h
+endif
 
 ifeq ($(VERSION),eu)
   LD_FLAGS  +=  -T undefined_syms.$(VERSION).txt -T undefined_syms_auto.txt
 endif
 
 ifeq ($(VERSION),us)
-  LD_FLAGS_EXTRA += -Lbuild/lib -lultra_rom
+  LD_FLAGS_EXTRA += -L$(BUILD_DIR)/lib -lultra_rom
   # NOTE: this function is not included unless explicitly undefined
   LD_FLAGS_EXTRA += -u osViGetCurrentLine
 endif
@@ -282,20 +383,42 @@ distclean: clean
 ifeq ($(LINK_SCRIPT),$(TARGET).libgcc.ld)
 $(LINK_SCRIPT): $(LD_SCRIPT) Makefile
 	@mkdir -p $(@D)
-	@awk '/^[[:space:]]*_mainSegmentTextEnd[[:space:]]*=/ { \
+	@sed 's#build/#$(BUILD_DIR)/#g' $< | awk '/^[[:space:]]*_mainSegmentTextEnd[[:space:]]*=/ { \
 	    print "        $(LIBGCC):*(.text .text.* .rodata .rodata.*)"; count++ \
 	} { print } END { if (count != 1) { \
 	    print "Expected one _mainSegmentTextEnd in $<" > "/dev/stderr"; exit 1 \
-	} }' $< > $@.tmp
+	} }' > $@.tmp
 	@mv $@.tmp $@
 endif
 
-$(TARGET).elf: $(LINK_SCRIPT) $(BUILD_DIR)/$(LIBULTRA) $(ASM_OBJS) $(BIN_OBJS) $(C_OBJS) $(ALL_IMAGE_OBJS) $(RNC_OBJS) $(LIBGCC)
+ifneq ($(PROFILE_SRC)$(filter 1,$(OPTIMIZE)),)
+$(LINK_SCRIPT): $(LD_SCRIPT) Makefile
+	@mkdir -p $(@D)
+	@sed -e 's#build/#$(BUILD_DIR)/#g' \
+	    $(if $(PROFILE_OBJ),-e '/^[[:space:]]*_mainSegmentTextEnd =/i\        $(PROFILE_OBJ)(.text*); $(if $(PROFILE_PATCH),$(BUILD_DIR)/src.us/debug/profile_dispatch.s.o(.text*);)') \
+	    $(if $(PROFILE_OBJ),-e '/^[[:space:]]*_mainSegmentRoDataEnd =/i\        $(PROFILE_OBJ)(.data* .rodata*);') \
+	    $(if $(PROFILE_OBJ),-e '/^[[:space:]]*_mainSegmentBssEnd =/i\        $(PROFILE_OBJ)(.bss*);') \
+	    $(if $(LIBGCC),-e '/^[[:space:]]*_mainSegmentTextEnd =/i\        $(LIBGCC):*(.text .text.* .rodata .rodata.*)') \
+	    $< > $@.tmp
+	@printf '%s\n' \
+	    'ASSERT(_mainSegmentBssEnd <= _overlay1SegmentTextStart, "Resident code and data overlap the overlays")' \
+	    'ASSERT(func_80294E50_6384F0 == _overlay1SegmentTextStart, "Menu overlay entry moved")' \
+	    'ASSERT(func_80294E50_6A6500 == _overlay2SegmentTextStart, "Gameplay overlay entry moved")' >> $@.tmp
+	@mv $@.tmp $@
+endif
+
+$(TARGET).elf: $(LINK_SCRIPT) $(BUILD_DIR)/$(LIBULTRA) $(ASM_OBJS) $(BIN_OBJS) $(C_OBJS) $(ALL_IMAGE_OBJS) $(RNC_OBJS) $(LIBGCC) $(PROFILE_PATCH)
 	@mkdir -p $$(dirname $@)
+ifneq ($(PROFILE_PATCH),)
+	@$(LD) $(LD_FLAGS) $(LD_FLAGS_EXTRA) -o $@.tmp
+	@$(PYTHON) $(PROFILE_PATCH) --cross=$(CROSS) $@.tmp
+	@mv $@.tmp $@
+else
 	@$(LD) $(LD_FLAGS) $(LD_FLAGS_EXTRA) -o $@
+endif
 	@printf "[$(PINK) linker $(NO_COL)]  $<\n"
 
-ifeq ($(VERSION):$(COMPILER),us:gcc)
+ifneq ($(filter us:gcc,$(VERSION):$(COMPILER))$(PROFILE_SRC)$(filter 1,$(OPTIMIZE)),)
 GLOBAL_ASM_OBJS := $(filter-out $(BUILD_DIR)/src.us/entrypoint.c.o,$(GLOBAL_ASM_OBJS))
 $(BUILD_DIR)/src.us/entrypoint.c.o: src.us/entrypoint.s $(ASM_PROCESSOR_DIR)/prelude.inc Makefile
 	@mkdir -p $(@D)

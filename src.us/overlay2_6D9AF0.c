@@ -1,6 +1,10 @@
 #include <ultra64.h>
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 
 // ESA: func_8006013C
 void init_and_spawn_evo_microchip(void) {
@@ -114,6 +118,9 @@ void func_802C8878_6D9F28(void) {
             D_803D553C = i;
             D_803D553A = 0;
 
+#ifdef PROFILE_DEMO
+            profile_demo_animal_begin();
+#endif
             snapshot_entity_contact_state(D_803D5530);
             if (gUiFlowState.unk0 == 0) {
                 if (D_803D5530->unk4A == 0) {
@@ -150,6 +157,10 @@ void func_802C8878_6D9F28(void) {
                     func_80328520_739BD0();
                 }
             }
+#ifdef PROFILE_DEMO
+            profile_demo_animal_handler_begin(gAnimalState.animals[i].animal != NULL
+                ? gAnimalState.animals[i].unk0->animalType : -1);
+#endif
             if (gAnimalState.animals[i].animal != NULL) {
                 switch (gAnimalState.animals[i].unk0->animalType) {
                 case LION:
@@ -316,12 +327,18 @@ void func_802C8878_6D9F28(void) {
                     break;
                 }
             }
+#ifdef PROFILE_DEMO
+            profile_demo_animal_handler_end();
+#endif
             if (i == gCurrentAnimalIndex) {
                 add_single_light(&gOpaqueDL);
             }
             if (D_803D552C->movementMode != MOVEMENT_MODE_DELETED) {
                 update_entity_collision_grid((Entity*)D_803D5530);
             }
+#ifdef PROFILE_DEMO
+            profile_demo_animal_end();
+#endif
         }
     }
     gPreviousMusicBeatPhase = gMusicBeatPhase;

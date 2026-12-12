@@ -1,6 +1,10 @@
 #include <ultra64.h>
 #include "common.h"
 
+#ifdef PROFILE_DEMO
+#include "debug/demo.h"
+#endif
+
 // ========================================================
 // .bss (D_803F63D0 to D_803F63E0)
 // ========================================================
@@ -579,6 +583,10 @@ Animal *func_8037E9AC_79005C(void) {
 
     s16 xPos;
     s16 zPos;
+#ifdef PROFILE_DEMO
+    u32 scanStart = profile_demo_detail_begin();
+    u32 roots = 0;
+#endif
 
 
     ret = NULL;
@@ -604,6 +612,9 @@ Animal *func_8037E9AC_79005C(void) {
                     phi_v1 = ABS(zPosDelta);
 
                     if ((s16) (MAX(phi_v0, phi_v1) + (MIN(phi_v0, phi_v1) >> 1)) < 0x500) {
+#ifdef PROFILE_DEMO
+                        roots++;
+#endif
                         temp_f6 = sqrtf((xPosDelta * xPosDelta) + (zPosDelta * zPosDelta));
                         tmp = temp_f6;
                         if (temp_f6 == 0) {
@@ -626,6 +637,9 @@ Animal *func_8037E9AC_79005C(void) {
         }
     }
 
+#ifdef PROFILE_DEMO
+    profile_demo_target_scan(DEMO_TARGET_GENERAL, scanStart, i, roots);
+#endif
     return ret;
 }
 
@@ -655,6 +669,10 @@ Animal *func_8037ED1C_7903CC(void) {
 
     s16 xPos;
     s16 zPos;
+#ifdef PROFILE_DEMO
+    u32 scanStart = profile_demo_detail_begin();
+    u32 roots = 0;
+#endif
 
     var_s4 = 0;
     ret = NULL;
@@ -678,6 +696,9 @@ Animal *func_8037ED1C_7903CC(void) {
 
                 if ((s16) ((MAX(var_a0, var_v0)) + (MIN(var_a0, var_v0) >> 1)) < 320) {
                     if (ABS(D_803D5530->position.yPos.h - animal->position.yPos.h) < 320) {
+#ifdef PROFILE_DEMO
+                        roots++;
+#endif
                         temp_f6 = sqrtf((xPosDelta * xPosDelta) + (zPosDelta * zPosDelta));
                         var_v1_3 = temp_f6;
                         if (temp_f6 == 0) {
@@ -700,6 +721,9 @@ Animal *func_8037ED1C_7903CC(void) {
             }
         }
     }
+#ifdef PROFILE_DEMO
+    profile_demo_target_scan(DEMO_TARGET_SCORPION, scanStart, i, roots);
+#endif
     return ret;
 }
 
