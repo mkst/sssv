@@ -1,5 +1,8 @@
 #include <ultra64.h>
 
+extern u8 img_D_01044CB0_7E580_i4__png[];
+extern u8 img_D_01021CB0_5B580_rgba16__png[];
+
 Gfx D_01004A70_3E340[] = {
     gsDPPipeSync(),
     gsDPSetTexturePersp(G_TP_PERSP),
@@ -9,7 +12,7 @@ Gfx D_01004A70_3E340[] = {
     gsDPSetCombineMode(G_CC_BLENDPE, G_CC_BLENDPEDECALA),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsDPSetRenderMode(G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2),
-    gsDPLoadTextureBlock_4b(0x01044CB0, G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+    gsDPLoadTextureBlock_4b(img_D_01044CB0_7E580_i4__png, G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
     gsDPSetDepthSource(G_ZS_PIXEL),
     gsSPEndDisplayList(),
 };
@@ -30,7 +33,7 @@ Gfx D_01004B28_3E3F8[] = {
     gsDPSetRenderMode(G_RM_FOG_SHADE_A, G_RM_AA_ZB_OPA_SURF2),
     gsDPSetCombineMode(G_CC_DECALRGB, G_CC_PASS2),
     gsSPTexture(0x07C0, 0x07C0, 0, G_TX_RENDERTILE, G_ON),
-    gsDPLoadTextureBlock(0x01021CB0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 1, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD),
+    gsDPLoadTextureBlock(img_D_01021CB0_5B580_rgba16__png, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 1, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD),
     gsSPEndDisplayList(),
 };
 
