@@ -908,6 +908,15 @@ void func_802DE950_6F0000(void) {
     }
 }
 
+#ifdef AVOID_UB
+#define TAIL_MTX_CHECK(count) \
+    if (gDisplayListContext->usedModelViewMtxs + (count) > 250) { \
+        break; \
+    }
+#else
+#define TAIL_MTX_CHECK(count)
+#endif
+
 // only called with 0 or 1
 // esa:func_80087440 but modified
 void func_802E072C_6F1DDC(s8 arg0) {
@@ -922,6 +931,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
             case TAIL_TYPE_NONE:
                 break;
             case TAIL_TYPE_MOUSE:
+                TAIL_MTX_CHECK(5);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3B4C_7B51FC, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -956,6 +966,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
 
                 break;
             case TAIL_TYPE_MOUSE_DEAD:
+                TAIL_MTX_CHECK(5);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3BAC_7B525C, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -989,6 +1000,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 }
                 break;
             case TAIL_TYPE_KING_RAT:
+                TAIL_MTX_CHECK(5);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3B4C_7B51FC, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1023,6 +1035,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 break;
 
             case TAIL_TYPE_KING_RAT_DEAD:
+                TAIL_MTX_CHECK(5);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3BAC_7B525C, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1057,6 +1070,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 break;
 
             case TAIL_TYPE_MOUSE_VARIANT:
+                TAIL_MTX_CHECK(5);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3C3C_7B52EC, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1090,6 +1104,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 }
                 break;
             case TAIL_TYPE_HUSKY:
+                TAIL_MTX_CHECK(3);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3990_7B5040, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1117,6 +1132,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 }
                 break;
             case TAIL_TYPE_CRAZY_HUSKY:
+                TAIL_MTX_CHECK(3);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3990_7B5040, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1153,6 +1169,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 break;
 
             case TAIL_TYPE_KANGAROO:
+                TAIL_MTX_CHECK(3);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3B1C_7B51CC, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1177,6 +1194,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 break;
             case TAIL_TYPE_SCORPION:
             case TAIL_TYPE_SCORPION_RAISED:
+                TAIL_MTX_CHECK(6);
                 if (temp_s4->needsRecurve == 0) {
                     if (temp_s4->tailType == TAIL_TYPE_SCORPION) {
                         func_802DD548_6EEBF8(i, D_803A3A74_7B5124, 0x82, 0);
@@ -1224,6 +1242,8 @@ void func_802E072C_6F1DDC(s8 arg0) {
             case TAIL_TYPE_ELEPHANT_WALK:
             case TAIL_TYPE_ELEPHANT_ATTACK:
             case TAIL_TYPE_HIDDEN:
+
+                TAIL_MTX_CHECK(4);
                 if (temp_s4->needsRecurve == 0) {
                     switch (temp_s4->tailType) {        /* switch 1; irregular */
                     case TAIL_TYPE_ELEPHANT:
@@ -1264,6 +1284,7 @@ void func_802E072C_6F1DDC(s8 arg0) {
                 }
                 break;
             case TAIL_TYPE_LION:
+                TAIL_MTX_CHECK(3);
                 if (temp_s4->needsRecurve == 0) {
                     func_802DD548_6EEBF8(i, D_803A3C0C_7B52BC, 0x96, 0);
                     gSPDisplayList(gOpaqueDL++, D_01003548_3CE18);
@@ -1292,6 +1313,8 @@ void func_802E072C_6F1DDC(s8 arg0) {
         }
     }
 }
+
+#undef TAIL_MTX_CHECK
 
 typedef struct {
   Vtx vtx1;

@@ -214,7 +214,14 @@ void set_fog_factor_and_color(Gfx **dl, u8 r, u8 g, u8 b) {
 }
 
 void set_fog_position_and_color(Gfx **dl) {
-    gSPFogPosition((*dl)++, gFogState.min, gFogState.max);
+#ifdef AVOID_UB
+    if (gFogState.max == gFogState.min) {
+        gSPFogPosition((*dl)++, gFogState.min, gFogState.min + 1);
+    } else
+#endif
+    {
+        gSPFogPosition((*dl)++, gFogState.min, gFogState.max);
+    }
     gDPSetFogColor((*dl)++, gFogState.r, gFogState.g, gFogState.b, 0x00);
 }
 

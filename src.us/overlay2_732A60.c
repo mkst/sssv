@@ -354,6 +354,12 @@ s16 func_803224C4_733B74(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 a
     var_t4 = D_803D5530->position.zPos.h + (((COS(D_803D552C->heading) >> 7) * arg1) >> 8) - (((SIN(D_803D552C->heading) >> 7) * arg2) >> 8);
     var_t5 = D_803D5530->position.yPos.h + arg0;
 
+#ifdef AVOID_UB
+    if (var_t3 < 0 || var_t3 >= 5 * 1024 || var_t4 < 0 || var_t4 >= 8 * 1024) {
+        return 0;
+    }
+#endif
+
     for (var_ra = gCollisionGridHeads[(s16)((s16)(var_t3 >> 0xA) + ((s16)(var_t4 >> 0xA) * 5))].next; var_ra != NULL; var_ra = var_ra->next) {
         animal = var_ra->animal;
         if ((animal != (Animal*)D_803D5530) && (D_803D5530->unk6C != animal) && (((animal->unk16C->behaviourFlags.unk2) && ((animal == gAnimalState.animals[gCurrentAnimalIndex].animal) || (D_803D5538 != 0) || (D_803D5524->animalType != animal->unk16C->animalType))) || ((!animal->unk16C->behaviourFlags.unk2) && (animal->unk16C->objectType != 0x40)))) {

@@ -2974,7 +2974,11 @@ void update_water_color_transition(void) {
         if (D_803E1D2A == D_803E1D28) {
             D_803E1D2C = 1;
         }
+#ifdef AVOID_UB
+        temp_f0 = D_803E1D28 == 0 ? 1.0f : (f32) D_803E1D2A / D_803E1D28;
+#else
         temp_f0 = (f32) D_803E1D2A / D_803E1D28;
+#endif
         D_803E1D20.unk0 = (D_803E1D10.unk0 + (((f32) D_803E1D18.unk0 - D_803E1D10.unk0) * temp_f0));
         D_803E1D20.unk1 = (D_803E1D10.unk1 + (((f32) D_803E1D18.unk1 - D_803E1D10.unk1) * temp_f0));
         D_803E1D20.unk2 = (D_803E1D10.unk2 + (((f32) D_803E1D18.unk2 - D_803E1D10.unk2) * temp_f0));
@@ -3096,6 +3100,9 @@ void func_802FF25C_71090C(void) {
 
     for (i = 0; i < 10; i++) {
         if (sRadialDamageEffects[i].used == 1) {
+#ifdef AVOID_UB
+            if (gDisplayListContext->usedModelViewMtxs < 250) {
+#endif
             do { temp_t4 = (((sRadialDamageEffects[i].unkC * sRadialDamageEffects[i].age) * 65536) / 100) / 16; } while (0);
             func_80125FE0(
                 &gDisplayListContext->modelViewMtx[gDisplayListContext->usedModelViewMtxs],
@@ -3117,6 +3124,9 @@ void func_802FF25C_71090C(void) {
 
             gSPDisplayList(gLayer0DL++, D_0101B000_548D0);
             gSPPopMatrix(gLayer0DL++, G_MTX_MODELVIEW);
+#ifdef AVOID_UB
+            }
+#endif
 
             if (sRadialDamageEffects[i].age == 0) {
                 enabled = sRadialDamageEffects[i].damage;
