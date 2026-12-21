@@ -136,6 +136,12 @@ void select_font(u8 isMonospace, u8 fontType, u8 shadow, u8 arg3 UNUSED) {
     }
 }
 
+#ifdef BUGFIX
+static void clear_comic_sans_texel(u16 tile, u8 row, u8 column) {
+    u8 *texel = &currentFont.glyphBitmapBase[tile * currentFont.bytesPerGlyph + row * 8 + column / 2];
+    if (column & 1) *texel &= 0xF0; else *texel &= 0x0F;
+}
+#endif
 void select_comic_sans_font(void) {
     currentFont.glyphWidths = D_80154370;
     currentFont.glyphBitmapBase = _fontbufferSegmentStart;
@@ -143,6 +149,19 @@ void select_comic_sans_font(void) {
     currentFont.height = 16;
     currentFont.bitsPerPixel = 4;
     currentFont.bytesPerGlyph = 128; // 16*16*0.5
+#ifdef BUGFIX
+    static u8 cleanedFont;
+    if (!cleanedFont) {
+        cleanedFont = 1;
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + '#', 6, 15);
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + '#', 7, 15);
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + '$', 6, 15);
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + '$', 7, 15);
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + '.', 6, 15);
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + '.', 7, 15);
+        clear_comic_sans_texel(TILESET_ASCII_OFFSET + 'z', 10, 15);
+    }
+#endif
 }
 
 void select_lcd_font(void) {
@@ -997,7 +1016,11 @@ void unused_func_8012F160(Gfx **dl, s16 *text, u16 x, u16 y, f32 fontWidth, f32 
 
 void func_8012FA78(Gfx **dl) {
     gDPSetTile((*dl)++, G_IM_FMT_I, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE,   0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
-    gDPSetTile((*dl)++, G_IM_FMT_I, G_IM_SIZ_4b,  1, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
+#ifdef BUGFIX
+    gDPSetTile((*dl)++, G_IM_FMT_I, G_IM_SIZ_4b, 1, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOLOD);
+#else
+    gDPSetTile((*dl)++, G_IM_FMT_I, G_IM_SIZ_4b, 1, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOLOD);
+#endif
     gDPSetTileSize((*dl)++, G_TX_RENDERTILE, 0, 0, 60, 60);
 }
 
@@ -1186,7 +1209,11 @@ void display_score(Gfx **dl, u8 *score, u16 x_offset, u16 y_offset) {
             gDPLoadSync((*dl)++);
             gDPLoadBlock((*dl)++, G_TX_LOADTILE, 0, 0, 255, 512);
             gDPPipeSync((*dl)++);
-            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 4, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 4, G_TX_NOLOD);
+#ifdef BUGFIX
+            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 4, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 4, G_TX_NOLOD);
+#else
+            gDPSetTile((*dl)++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 4, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 4, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 4, G_TX_NOLOD);
+#endif
             gDPSetTileSize((*dl)++, G_TX_RENDERTILE, 0, 0, 60, 60);
 
             gSPTextureRectangle(

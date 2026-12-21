@@ -198,7 +198,11 @@ void func_80398630_7A9CE0(void) {
 }
 
 void func_8039884C_7A9EFC(void) {
+#ifdef AVOID_UB
+    u8 sp18[88] = {0};
+#else
     u8 sp18[88];
+#endif
 
     determine_available_levels();
     D_803F7DA8.previousLevel = 99;
@@ -1658,6 +1662,9 @@ s16 get_next_available_level(s16 current_level, s16 offset) {
 
     new_level = 99;
     level = current_level + offset;
+#ifdef AVOID_UB
+    level = (level + SECRET_LEVEL) % SECRET_LEVEL;
+#endif
 
     while (level != current_level) {
         // can this cause OOB?
@@ -1701,6 +1708,9 @@ void load_level_title(void) {
             // we found e.g. <N>Smashing Start
             msg = &msg[2];
             memcpy_sssv((u8*)msg, (u8*)D_803F2D50.titleText, 84);
+#ifdef AVOID_UB
+            D_803F2D50.titleText[41] = EOM;
+#endif
             found = 1;
         }
     }

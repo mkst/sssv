@@ -336,6 +336,9 @@ void set_game_state(Animal *arg0, s16 arg1, s32 arg2) {
 
     default:
         // ST_SAVE_VALUE_TO_SLOT
+#ifdef AVOID_UB
+        if (arg1 >= 0x7FBF && arg1 < 0x7FBF + 32)
+#endif
         D_803E4CA8[arg1 - 0x7FBF] = arg2;
         break;
     }
@@ -489,7 +492,11 @@ s32 get_game_state(Animal *arg0, s32 arg1) {
             break;
         default:
             // ST_LOAD_VALUE_FROM_SLOT
+#ifdef AVOID_UB
+            res = (arg1 >= 0x7FBF && arg1 < 0x7FBF + 32) ? D_803E4CA8[arg1 - 0x7FBF] : 0;
+#else
             res = D_803E4CA8[arg1 - 0x7FBF];
+#endif
         }
     }
     return res;

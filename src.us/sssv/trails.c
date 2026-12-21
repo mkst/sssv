@@ -572,7 +572,11 @@ void display_trails(void) {
                     }
                 }
 
-                if (is_world_cell_loaded(simpleTrail->unk2C, simpleTrail->unk2E, simpleTrail->unk30) != 0) {
+                if (
+#ifdef AVOID_UB
+                    gDisplayListContext->usedModelViewMtxs + 4 <= 250 &&
+#endif
+                    is_world_cell_loaded(simpleTrail->unk2C, simpleTrail->unk2E, simpleTrail->unk30) != 0) {
                     gDPSetCombineMode(gLayer0DL++, G_CC_BLENDPE, G_CC_BLENDPE);
                     gDPSetAlphaCompare(gLayer0DL++, G_AC_NONE);
                     gDPSetPrimColor(gLayer0DL++, 0, 0, simpleTrail->color[0], simpleTrail->color[1], simpleTrail->color[2], 0xFF);

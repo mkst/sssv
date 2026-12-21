@@ -118,12 +118,20 @@ void func_8031A4E0_72BB90(void) {
     u8 phase;
     Vtx *vtxs;
 
+#ifdef AVOID_UB
+    if ((D_803E97C0 + 1) * 17 > sizeof(gDisplayListContext->unk3B318) / sizeof(Gfx) ||
+        gDisplayListContext->unk3B308 + 32 > sizeof(gDisplayListContext->unk39C88) / sizeof(Vtx)) return;
+#endif
     vtxs = &gDisplayListContext->unk39C88[gDisplayListContext->unk3B308];
     gDisplayListContext->unk3B30A[D_803E97C0] = 8;
 
     gDisplayListContext->unk3B308 += 8;
 
+#ifdef BUGFIX
+    if (D_803E97C8.startX < D_803E97C8.endX) {
+#else
     if (D_803E97C8.startX < D_803E97C8.endZ) {
+#endif
         startX0 = D_803E97C8.startX;
         startX1 = D_803E97C8.endX;
     } else {
@@ -302,6 +310,9 @@ void func_8031AA0C_72C0BC(Entity *e) {
             ((D_803E97C8.deltaX) * (D_803E97C8.deltaX)) +
             ((D_803E97C8.deltaZ) * (D_803E97C8.deltaZ)) +
             ((D_803E97C8.deltaY) * (D_803E97C8.deltaY)));
+#ifdef AVOID_UB
+            if (D_803E97C8.distance <= 0) return;
+#endif
             D_803E97C8.unkC = (D_803E97C8.distance >> 6) + 1;
 
             D_803E97C8.dirX = (D_803E97C8.deltaX << 8) / D_803E97C8.distance;
@@ -339,6 +350,9 @@ void func_8031AA0C_72C0BC(Entity *e) {
                         }
                         do {
                             tmp->unk248[2] = spawn_object(31, 0, 0, 0, 0, 0, 0, 0, 0, 0x800);
+#ifdef AVOID_UB
+                            if (tmp->unk248[2] == NULL) break;
+#endif
                             tmp = tmp->unk248[2];
                             e->Info.unk152++;
                         } while (e->Info.unk152 < D_803E97C8.unk6);
