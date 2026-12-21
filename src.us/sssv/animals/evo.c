@@ -1,20 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
-
-
-// TBD figure out types
-extern struct077 D_803B5E30_7C74E0[];
-extern struct077 D_803B5E60_7C7510[];
-extern struct077 D_803B5E90_7C7540[];
-extern struct077 D_803B5ED4_7C7584[];
-extern s16 D_803B5F04_7C75B4[];
-extern s16 D_803B5F40_7C75F0[];
-extern s16 D_803B5F64_7C7614[];
-extern s16 D_803B5FB0_7C7660[];
-extern struct077 D_803B5EA4_7C7554[];
-extern u8 D_803B5F2C_7C75DC[];
-
-extern u8  D_803B5F18_7C75C8[];
+#include "evo.h"
 
 extern Gfx D_01004F70_3E840[];
 extern Gfx D_01005060_3E930[];

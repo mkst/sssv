@@ -54,14 +54,14 @@ jobs:
         with:
           args: make --jobs VERSION=${{ matrix.version }}
 
-      # build NON_MATCHING ROM
-
-      - name: Touch NON_MATCHING files
+      - name: Clean build directory
+        if: ${{ matrix.version == 'us' }}
         uses: docker://ghcr.io/mkst/sssv:latest
         with:
-          args: sh -c "grep -Rl NON_MATCHING src.${{ matrix.version }} | xargs -r touch"
+          args: make clean
 
-      - name: Perform make NON_MATCHING
+      - name: Perform make COMPILER=gcc
+        if: ${{ matrix.version == 'us' }}
         uses: docker://ghcr.io/mkst/sssv:latest
         with:
-          args: make --jobs VERSION=${{ matrix.version }} NON_MATCHING=1
+          args: make --jobs VERSION=${{ matrix.version }} COMPILER=gcc

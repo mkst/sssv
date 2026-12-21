@@ -1,24 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
-
-extern s16 D_803B5514_7C6BC4[];
-extern s16 D_803B54FC_7C6BAC[];
-extern s16 D_803B54E4_7C6B94[];
-
-extern u8 D_803B5330_7C69E0[];
-extern u8 D_803B5344_7C69F4[];
-
-extern s16 D_803B5358_7C6A08[];
-extern s16 D_803B5378_7C6A28[];
-
-extern s16 D_803B53C0_7C6A70[];
-extern s16 D_803B5408_7C6AB8[];
-extern s16 D_803B5450_7C6B00[];
-
-extern s16 D_803B54B4_7C6B64[];
-extern s16 D_803B54CC_7C6B7C[];
-extern s16 D_803B552C_7C6BDC[];
-extern s16 D_803B5544_7C6BF4[];
+#include "gorilla.h"
 
 extern Gfx D_040044B0_F5510[];
 extern Gfx D_04004820_F5880[];

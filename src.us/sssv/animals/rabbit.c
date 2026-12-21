@@ -1,18 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
-
-// External data referenced by this file.
-extern u8   D_803A53C4_7B6A74[];
-extern u8   D_803A53CC_7B6A7C[];
-extern s16  D_803A53D4_7B6A84[];
-extern struct077 D_803A53E0_7B6A90;
-extern struct077 D_803A53FC_7B6AAC;
-
-extern u8 D_803A5340_7B69F0[];
-extern u8 D_803A534C_7B69FC[];
-extern s16 D_803A5358_7B6A08[];
-extern s16 D_803A536C_7B6A1C[];
-extern s16 D_803A5398_7B6A48[];
+#include "rabbit.h"
 
 extern Gfx D_040001F0_DD7B0[];
 
@@ -284,10 +272,10 @@ void func_80301248_7128F8(void) {
             backup_joint_positions();
             switch (gAnimBlendMode) {
             case 1:
-                func_802DB670_6ECD20(D_803A53C4_7B6A74, D_803A53CC_7B6A7C, D_803A53D4_7B6A84, &D_803A53E0_7B6A90);
+                func_802DB670_6ECD20(D_803A53C4_7B6A74, D_803A53CC_7B6A7C, D_803A53D4_7B6A84, D_803A53E0_7B6A90);
                 break;
             case 2:
-                func_802DB670_6ECD20(D_803A53C4_7B6A74, D_803A53CC_7B6A7C, D_803A53D4_7B6A84, &D_803A53FC_7B6AAC);
+                func_802DB670_6ECD20(D_803A53C4_7B6A74, D_803A53CC_7B6A7C, D_803A53D4_7B6A84, D_803A53FC_7B6AAC);
                 break;
             }
         }

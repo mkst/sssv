@@ -313,9 +313,6 @@ void render_rig_instance_xlu(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s
         }
     }
 
-#ifdef BUGFIX
-    gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
-#endif
     append_rig_modelview_transform_xlu(
         1,
         gRigPoseStates[arg7][1].current.pos[0],
@@ -340,6 +337,9 @@ void render_rig_instance_xlu(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s
         gSPDisplayList(gXluDL++, gRigPartDisplayLists[idx][8]);
         gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
     }
+#ifdef BUGFIX
+    gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
+#endif    
     append_rig_modelview_transform_xlu(
         1,
         gRigPoseStates[arg7][1].current.pos[0],
