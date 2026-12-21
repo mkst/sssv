@@ -1,25 +1,9 @@
 #include <ultra64.h>
 #include "common.h"
+#include "polar_bear.h"
 
 extern u8  D_0103AA20_742F0[];
 extern u8  D_0103AC20_744F0[];
-
-extern struct077 D_803B4250_7C5900[];
-extern struct077 D_803B4280_7C5930[];
-extern struct077 D_803B42B0_7C5960[];
-extern f32 D_803B4338_7C59E8[]; 
-extern f32 D_803B4378_7C5A28[]; 
-extern u8  D_803B43A0_7C5A50[];
-extern u8  D_803B43B0_7C5A60[];
-extern s16 D_803B43C0_7C5A70[];
-extern s16 D_803B43D8_7C5A88[];
-extern s16 D_803B4410_7C5AC0[];
-
-extern u8  D_803B4448_7C5AF8[];
-extern u8  D_803B4458_7C5B08[];
-extern s16 D_803B4468_7C5B18[];
-extern s16 D_803B4480_7C5B30[];
-extern s16 D_803B44B8_7C5B68[];
 
 extern Gfx D_04002C30_E01F0[];
 extern Gfx D_04002D78_E0338[];

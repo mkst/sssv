@@ -72,3 +72,15 @@ mips-linux-gnu-ar rcs /gcc/libgcc.a \
 The shift helpers support GCC's `-Os` build. For US builds with
 `COMPILER=gcc`, the Makefile generates `build/sssv.us.libgcc.ld` and
 places the selected archive members in resident code.
+
+GCC can lower automatic aggregate zero-initialization to a `memset` call.
+Since libgcc does not provide `memset`, the archive also includes a
+freestanding implementation built from `lib/memset.c`:
+
+```bash
+mips-linux-gnu-gcc -c -O2 -G0 -mips3 -mabi=32 -mno-abicalls -fno-pic \
+    -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns \
+    -o memset.o memset.c
+mips-linux-gnu-ar rcs /gcc/libgcc.a \
+    _floatdisf.o _fixsfdi.o _fixunssfdi.o _ashldi3.o _ashrdi3.o memset.o
+```

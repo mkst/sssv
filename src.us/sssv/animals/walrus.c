@@ -1,13 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
-
-
-extern u8 D_803B5028_7C66D8[];
-extern u8 D_803B5034_7C66E4[];
-
-extern s16 D_803B5040_7C66F0[];
-extern s16 D_803B5054_7C6704[];
-extern s16 D_803B5080_7C6730[];
+#include "walrus.h"
 
 extern Gfx D_04005E50_E3410[];
 extern  u8 D_04006DE0[];

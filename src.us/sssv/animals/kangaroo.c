@@ -1,12 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
-
-extern u8 D_803B4C30_7C62E0[];
-extern u8 D_803B4C40_7C62F0[];
-
-extern s16 D_803B4C50_7C6300[];
-extern s16 D_803B4C70_7C6320[];
-extern s16 D_803B4CB4_7C6364[];
+#include "kangaroo.h"
 
 extern Gfx D_04003780_EAD30[];
 extern Gfx D_01003588_3CE58[];
@@ -18,14 +12,6 @@ extern Gfx D_04003030_EA5E0[];
 extern Gfx D_04002B30_EA0E0[];
 extern Gfx D_04003FF0_EB5A0[];
 extern Gfx D_04004010_EB5C0[];
-
-
-extern u8 D_803B4CF8_7C63A8[];
-extern u8 D_803B4D04_7C63B4[];
-
-extern s16 D_803B4D10_7C63C0[];
-extern s16 D_803B4D24_7C63D4[];
-extern s16 D_803B4D54_7C6404[];
 
 extern Gfx D_04003470_EAA20[];
 extern Gfx D_04003C60_EB210[];
@@ -305,12 +291,9 @@ void func_80370C84_782334(void) {
 #ifdef AVOID_UB
     // Collision still runs when the display-list budget skips the trail samples.
     s32 var_s1 = 0;
-#else
-    s32 var_s1;
-#endif
-#ifdef AVOID_UB
     s32 var_s2 = 0;
 #else
+    s32 var_s1;
     s32 var_s2;
 #endif
     Animal *spC0;

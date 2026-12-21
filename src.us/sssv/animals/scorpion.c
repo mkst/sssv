@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "common.h"
+#include "scorpion.h"
 
 
 void func_80378B84_78A234(s16 i, s16 *arg1, s16 *x, s16 *y, s16 *z, Animal *target);
@@ -21,17 +22,6 @@ extern Gfx D_04006620_EDBD0[];
 extern Gfx D_04006638_EDBE8[];
 extern Gfx D_04006658_EDC08[];
 extern Gfx D_04005E60_ED410[];
-
-extern struct077 D_803B5160_7C6810[];
-extern struct077 D_803B5190_7C6840[];
-extern struct077 D_803B51C0_7C6870[];
-extern u8  D_803B51D4_7C6884[];
-extern u8  D_803B51EC_7C689C[];
-
-extern s16 D_803B5204_7C68B4[];
-extern s16 D_803B5234_7C68E4[];
-extern u8  D_803B5298_7C6948[];
-extern s16 D_803B52FC_7C69AC[];
 
 // ========================================================
 // .bss (D_803F2F00 to D_803F33D0)

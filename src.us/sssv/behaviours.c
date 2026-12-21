@@ -12,9 +12,6 @@
 // .data
 // ========================================================
 
-#if 0
-// NOTE: where is this defined?
-
 // animal stats (message ids)
 struct107 D_803B58E0_7C6F90[68] = {
     { 125,  53,  88, 118, 198, 205, 211 }, // seagull, low, flight, claw attack, kerosene, excellent, little lift
@@ -86,7 +83,8 @@ struct107 D_803B58E0_7C6F90[68] = {
     { 191,  56,  76,  80, 199, 205, 209 },
     { 192,  56,  88,  98, 202, 206, 210 },
 };
-#endif
+
+s16 D_803B5C98_7C7348[68] = { 0 };
 
 void (*behaviour_lut[AID_MAX_ANIMALS])(void) = {
     perform_behavior_seagull,
