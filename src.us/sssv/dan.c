@@ -338,8 +338,11 @@ void render_rig_instance_xlu(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s
         gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
     }
 #ifdef BUGFIX
-    gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
-#endif    
+    if (arg7 != 2) {
+        // Return to the body before reapplying the head pose for the attachment.
+        gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
+    }
+#endif
     append_rig_modelview_transform_xlu(
         1,
         gRigPoseStates[arg7][1].current.pos[0],
@@ -369,4 +372,10 @@ void render_rig_instance_xlu(s32 arg0, s32 arg1, s32 arg2, s16 arg3, s16 arg4, s
     gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
     gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
     gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
+#ifdef BUGFIX
+    if (arg7 == 2) {
+        // The DMA intro rig uses the original stacked pose for its D head.
+        gSPPopMatrix(gXluDL++, G_MTX_MODELVIEW);
+    }
+#endif
 }

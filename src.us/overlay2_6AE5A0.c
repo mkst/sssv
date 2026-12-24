@@ -254,8 +254,12 @@ void render_dynamic_texture_billboards(void) {
                     gDPSetTile(gLayer0DL++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD);
                     gDPSetTileSize(gLayer0DL++, G_TX_RENDERTILE, 0, 0, 124, 124);
 
+#ifdef AVOID_UB
+                    gDPSetTextureImage(gLayer0DL++, G_IM_FMT_I, G_IM_SIZ_8b, 32, OS_PHYSICAL_TO_K0(img_D_0103ECB0_78580_i8__png + (((loaded_texture_2 + (D_803D2E00 >> 1)) << 0xA) - 0xC000)));
+#else
                     // FIXME: why cant we use OS_PHYSICAL_TO_K0
                     gDPSetTextureImage(gLayer0DL++, G_IM_FMT_I, G_IM_SIZ_8b, 32, (void *) ((img_D_0103ECB0_78580_i8__png + (((loaded_texture_2 + (D_803D2E00 >> 1)) << 0xA) - 0xC000)) + 0x80000000));
+#endif
 
                     gDPSetTile(gLayer0DL++, G_IM_FMT_I, G_IM_SIZ_8b, 4, 0x0100, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD);
                     gDPLoadSync(gLayer0DL++);
